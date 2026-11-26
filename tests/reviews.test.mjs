@@ -277,5 +277,13 @@ test("isDrawioFile, hashOf, isDark", () => {
 
 test("reblock: a waiting review puts a stopped agent back under Needs you, never a working one", () => {
   const cases = [["done", true], ["idle", true], ["working", false], ["blocked", false], [null, false], [undefined, false]];
-  for (const [state, expected] of cases) assert.equal(reblock(state), expected, String(state));
+  for (const [state, expected] of cases) assert.equal(reblock(state ? { state } : null), expected, String(state));
+  assert.equal(reblock(null), false);
+});
+
+test("reblock: a turn that ended with background shells still running counts as stopped", () => {
+  assert.equal(reblock({ state: "working", msg: "1 shell still running" }), true);
+  assert.equal(reblock({ state: "working", msg: "3 shells still running" }), true);
+  assert.equal(reblock({ state: "working", msg: "Running tests" }), false);
+  assert.equal(reblock({ state: "blocked", msg: "1 shell still running" }), false);
 });

@@ -88,9 +88,9 @@ function reportStatus(tty, app, state, msg = null) {
   try { fs.writeFileSync(tty, `\x1b]7501;${parts.join(":")}\x07`); } catch { /* not ours to write */ }
 }
 
-// The agent's state as Herdr's terminal core has it ("working", "blocked", "done", "idle"), or null.
-function agentState(terminal) {
-  try { return JSON.parse(run("hc", ["get", terminal])).status?.state ?? null; } catch { return null; }
+// The agent's status as Herdr's terminal core has it ({ state, msg }), or null.
+function agentStatus(terminal) {
+  try { return JSON.parse(run("hc", ["get", terminal])).status ?? null; } catch { return null; }
 }
 
 function agentPane() {
@@ -316,7 +316,7 @@ async function main() {
       // The agent's own report (its turn ended) replaced "blocked": put it back under Needs you.
       if (agent.terminal && Date.now() - checked >= RECHECK) {
         checked = Date.now();
-        if (reblock(agentState(agent.terminal))) reportStatus(tty, agent.app, "blocked", asking);
+        if (reblock(agentStatus(agent.terminal))) reportStatus(tty, agent.app, "blocked", asking);
       }
       continue;
     }

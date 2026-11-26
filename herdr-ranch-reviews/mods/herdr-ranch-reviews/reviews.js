@@ -335,10 +335,17 @@ export function markHits(markdown, query) {
 
 // Whether a waiting review should put its agent back under Needs you. The agent's own status
 // reports replace the CLI's "blocked": Claude Code reports "done" when its turn ends, and an
-// agent that started `ranch-review` in the background ends its turn right after. A working
-// agent is left alone (it is busy with something else); one that stopped is blocked again,
-// since the review still waits on you. `state`: the agent's state from `hc get`, or null.
-export const reblock = (state) => Boolean(state) && state !== "working" && state !== "blocked";
+// agent that started `ranch-review` in the background ends its turn right after. When other
+// background shells outlive the turn (the review's own shell among them), Claude Code reports
+// "working" with "N shells still running" instead: the turn ended all the same. An agent busy
+// with a turn is left alone; one that stopped is blocked again, since the review still waits
+// on you. `status`: the agent's status from `hc get` ({ state, msg }), or null.
+const SHELLS_ONLY = /^\d+ shells? still running$/;
+export const reblock = (status) => {
+  const state = status?.state;
+  if (!state || state === "blocked") return false;
+  return state !== "working" || SHELLS_ONLY.test(status.msg ?? "");
+};
 
 // --- Nobody waiting -------------------------------------------------------------------------
 
